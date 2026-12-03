@@ -1,9 +1,9 @@
-// On-device vs Claude: the same yes/no questions, the same frozen forecast, graded
+// Gemini Nano vs Claude: the same yes/no questions, the same frozen forecast, graded
 // against answers computed by code from that forecast before either model runs.
-// The on-device model answers through the page's own staged Ask pipeline (runStagedAsk, unchanged).
+// Gemini Nano answers through the page's own staged Ask pipeline (runStagedAsk, unchanged).
 // Claude answers through WebMCP tools (compare_get_question, get_forecast,
 // compare_submit_answer); get_forecast reads the frozen copy while a comparison
-// is open, through the same lookupWeatherData text the on-device model gets.
+// is open, through the same lookupWeatherData text Gemini Nano gets.
 // Loaded after app.js and webmcp.js.
 
 globalThis.compareFrozen = null;
@@ -75,10 +75,10 @@ function record(id, model, answerText, seconds, extra = {}) {
   return rec;
 }
 
-// --- On-device model: the page's own pipeline, a fresh session per question ---
-async function runLocalCompare() {
+// --- Gemini Nano: the page's own pipeline, a fresh session per question ---
+async function runNanoCompare() {
   for (const q of compare.questions) {
-    if (compare.results[q.id]?.local) continue;
+    if (compare.results[q.id]?.nano) continue;
     chatSession = null; askedBefore = false;            // fresh context, same as a first Ask
     logEntry("question", `[compare] ${q.text}`);
     const t0 = performance.now();
@@ -90,7 +90,7 @@ async function runLocalCompare() {
     } catch (err) { answer = `(error) ${err.message}`; }
     chatSession = null;
     logEntry("answer", answer);
-    record(q.id, "local", answer, (performance.now() - t0) / 1000);
+    record(q.id, "nano", answer, (performance.now() - t0) / 1000);
   }
 }
 
@@ -107,19 +107,19 @@ function renderCompare() {
   const score = (m) => compare.questions.filter((q) => compare.results[q.id]?.[m]?.correct).length;
   const done = (m) => compare.questions.filter((q) => compare.results[q.id]?.[m]).length;
   const rows = compare.questions.map((q) => {
-    const r = compare.results[q.id] || {}, reveal = !!(r.local && r.claude);
-    return `<tr><td>${escHtml(q.text.replace(/ Start your answer with Yes or No\.$/, ""))}${reveal ? `<div class="cmp-meta">Correct: <b>${q.truth.answer ? "Yes" : "No"}</b> · ${escHtml(q.truth.evidence.join(", "))}</div>` : ""}</td>${cell(r.local, reveal)}${cell(r.claude, reveal)}</tr>`;
+    const r = compare.results[q.id] || {}, reveal = !!(r.nano && r.claude);
+    return `<tr><td>${escHtml(q.text.replace(/ Start your answer with Yes or No\.$/, ""))}${reveal ? `<div class="cmp-meta">Correct: <b>${q.truth.answer ? "Yes" : "No"}</b> · ${escHtml(q.truth.evidence.join(", "))}</div>` : ""}</td>${cell(r.nano, reveal)}${cell(r.claude, reveal)}</tr>`;
   }).join("");
-  const both = done("local") === compare.questions.length && done("claude") === compare.questions.length;
-  el.innerHTML = `<p class="stub-note">Frozen ${compare.location.name} forecast from ${compareFrozen.current.time}. Correct answers are hidden until both models have answered a question.${both ? ` <b>On-device ${score("local")}/${compare.questions.length} · Claude ${score("claude")}/${compare.questions.length}</b>` : ""}</p>
-    <div class="cmp-wrap"><table class="cmp"><thead><tr><th>Question</th><th>On-device model</th><th>Claude (via WebMCP)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const both = done("nano") === compare.questions.length && done("claude") === compare.questions.length;
+  el.innerHTML = `<p class="stub-note">Frozen ${compare.location.name} forecast from ${compareFrozen.current.time}. Correct answers are hidden until both models have answered a question.${both ? ` <b>Gemini Nano ${score("nano")}/${compare.questions.length} · Claude ${score("claude")}/${compare.questions.length}</b>` : ""}</p>
+    <div class="cmp-wrap"><table class="cmp"><thead><tr><th>Question</th><th>Gemini Nano (Chrome, on-device)</th><th>Claude (via WebMCP)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // --- Claude's side: extra WebMCP tools ---
 WEBMCP_TOOLS.push(
   {
     name: "compare_get_question",
-    description: "on-device-vs-Claude comparison: get the next question you haven't answered yet (null when all are done). Answer it from get_forecast data only (it reads the same frozen forecast the on-device model sees), then call compare_submit_answer.",
+    description: "Gemini-Nano-vs-Claude comparison: get the next question you haven't answered yet (null when all are done). Answer it from get_forecast data only (it reads the same frozen forecast Gemini Nano sees), then call compare_submit_answer.",
     inputSchema: { type: "object", properties: {} },
     annotations: { readOnlyHint: true },
     run: async () => {
@@ -132,7 +132,7 @@ WEBMCP_TOOLS.push(
   },
   {
     name: "compare_submit_answer",
-    description: "on-device-vs-Claude comparison: submit your 1-2 sentence answer (starting with Yes or No) for a question id. It appears on the page next to the on-device model's.",
+    description: "Gemini-Nano-vs-Claude comparison: submit your 1-2 sentence answer (starting with Yes or No) for a question id. It appears on the page next to Gemini Nano's.",
     inputSchema: { type: "object", properties: { id: { type: "string" }, answer: { type: "string" } }, required: ["id", "answer"] },
     run: async ({ id, answer }) => {
       if (!compare.questions.find((q) => q.id === id)) throw new Error(`Unknown question id "${id}"`);
@@ -148,7 +148,7 @@ document.getElementById("compare-run").addEventListener("click", async (e) => {
   const btn = e.currentTarget; btn.disabled = true;
   try {
     freezeCompare();
-    if (promptOk) await runLocalCompare();
+    if (promptOk) await runNanoCompare();
     else document.getElementById("compare-body").insertAdjacentHTML("afterbegin", `<p class="stub-note">No on-device model here, so only Claude's column will fill.</p>`);
   } catch (err) { alert(err.message); }
   finally { btn.disabled = false; }

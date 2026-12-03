@@ -33,7 +33,7 @@ const WEBMCP_TOOLS = [
   },
   {
     name: "get_forecast",
-    description: `Hourly forecast for the current location as text, grouped by day. categories: any of ${CATEGORIES.join(", ")} (default all). time_scope: ${Object.keys(TIME_SCOPES).join(" | ")} (default whole_window, about ${CONTEXT_HOURS}h). Units: C, mm, mph. While a on-device-vs-Claude comparison is open, this reads its frozen forecast.`,
+    description: `Hourly forecast for the current location as text, grouped by day. categories: any of ${CATEGORIES.join(", ")} (default all). time_scope: ${Object.keys(TIME_SCOPES).join(" | ")} (default whole_window, about ${CONTEXT_HOURS}h). Units: C, mm, mph. While a Gemini-Nano-vs-Claude comparison is open, this reads its frozen forecast.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -50,7 +50,7 @@ const WEBMCP_TOOLS = [
   },
   {
     name: "ask",
-    description: "Ask the page's on-device model (the browser's built-in one) a weather question, as if typed into the Ask box. Needs desktop Chrome with the Prompt API.",
+    description: "Ask the page's on-device model (Chrome's built-in Gemini Nano) a weather question, as if typed into the Ask box. Needs desktop Chrome with the Prompt API.",
     inputSchema: { type: "object", properties: { question: { type: "string" } }, required: ["question"] },
     run: async ({ question }) => {
       if (document.getElementById("ask-submit").disabled) throw new Error("Ask is unavailable here (no on-device model, or busy)");
