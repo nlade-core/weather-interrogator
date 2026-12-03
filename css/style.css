@@ -454,3 +454,15 @@ main {
 .site-footer a { color: var(--accent); }
 
 .deploy-stamp { margin-top: 0.25rem; font-size: 0.75rem; opacity: 0.7; }
+
+/* On-device vs Claude comparison */
+.compare-panel button { margin: 0.5rem 0; padding: 0.4rem 0.9rem; background: var(--border); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-family: var(--font); }
+.compare-panel button:disabled { color: var(--muted); cursor: not-allowed; }
+.cmp-wrap { overflow-x: auto; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 0.5rem; border-top: 1px solid var(--border); min-width: 12rem; }
+.cmp th { color: var(--muted); font-weight: 500; }
+.cmp-meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.25rem; }
+.cmp-pending { color: var(--muted); }
+.cmp-ok { color: #4ade80; font-weight: 700; }
+.cmp-bad { color: #f87171; font-weight: 700; }

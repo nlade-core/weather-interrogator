@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>weather-interrogator</title>
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
 
@@ -41,6 +41,13 @@
     </form>
   </section>
 
+  <section class="panel compare-panel">
+    <h2>On-device vs Claude</h2>
+    <p class="stub-note">Five yes/no questions on one frozen copy of this forecast. The on-device model answers through the Ask pipeline above; Claude answers through this page's WebMCP tools, reading the same data. Correct answers are computed from the forecast by code before either model runs.</p>
+    <button id="compare-run" type="button">Run comparison</button>
+    <div id="compare-body"></div>
+  </section>
+
   <section class="panel webcam-stub">
     <h2>Look outside <span id="webcam-status-pill" class="stub-badge">checking&hellip;</span></h2>
     <p class="stub-note">Point a webcam out of a window. The on-device model looks at one frame and says what it thinks the weather is &mdash; no comparison to the forecast yet, that's next.</p>
@@ -72,5 +79,7 @@
 </footer>
 
 <script src="js/app.js?v=42"></script>
+<script src="js/webmcp.js?v=3"></script>
+<script src="js/compare.js?v=1"></script>
 </body>
 </html>

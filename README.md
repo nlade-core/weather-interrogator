@@ -8,6 +8,32 @@ Live: https://nlade-core.github.io/weather-interrogator/
 
 Weather APIs return a wall of hourly arrays. Most questions people actually have ("do I need an umbrella," "is it worth a BBQ this weekend") only need a couple of those numbers, weighed together. This is a testbed for going from raw data to a useful answer.
 
+## WebMCP (added 2026-12-02)
+
+`js/webmcp.js` exposes the page to browser agents as four tools (plus two comparison tools from `js/compare.js`, below): `get_location`, `set_location({place})`, `get_forecast({categories?, time_scope?})` and `ask({question})`. They drive the visible UI (location form, Ask box), so you see what an agent did. Registered with `document.modelContext.registerTool` where the browser has WebMCP (Chrome with the flag); always also available as `window.pageTools.getTools()` / `executeTool(name, input)`. Verified locally in the app's browser pane: the first three work; `ask` returns a clean error there because the pane has no on-device model.
+
+## On-device vs Claude (added 2026-12-02 16:06)
+
+The "On-device vs Claude" panel (`js/compare.js`) freezes the loaded forecast and asks five yes/no questions with their thresholds written in. The correct answers are computed by code from the frozen data before either model runs, and stay hidden until both have answered. The on-device model answers through the page's own staged Ask pipeline, unchanged, with a fresh session per question. Claude answers through the WebMCP tools `compare_get_question`, `get_forecast` and `compare_submit_answer`. While a comparison is open, `get_forecast` returns the same `lookupWeatherData` text from the same frozen data. Graded on the leading Yes/No.
+
+First run: Edinburgh, data from 2026-12-02 16:00, Chrome 158 (native WebMCP on, on-device model available), Claude Opus 5.5 driving the page through Claude in Chrome. Records: `bench/compare-2026-12-02.jsonl`.
+
+| Question | Correct | On-device | Claude |
+|---|---|---|---|
+| umbrella-morning | No | ✓ No | ✓ No |
+| bbq-evening | No | ✓ No, but says gusts of "7 mph … exceeding the 25 mph limit" and uses today's 18:00 | ✓ No, cites 2.0/1.8/1.5 °C < 8 °C |
+| freezing-tonight | Yes | ✓ Yes, but by extrapolating from today's 18:00, not from the overnight values | ✓ Yes, cites −0.3 °C at 04:00 |
+| cycle-commute | Yes | ✓ Yes, no figures | ✓ Yes, cites 5 and 4 mph |
+| warmer-tomorrow | No | ✗ Yes: took 6.8 °C from Friday 15:00 as "tomorrow" | ✓ No, cites 4.7 °C vs 6.5 °C now |
+| **Score (Yes/No)** | | **4/5** | **5/5** |
+
+Caveats:
+- One run, five questions, one calm, dry forecast. Several questions are easy on a day like this.
+- The Yes/No grading flatters the on-device model: two of its four correct answers give wrong reasoning. That's my reading of the text in the table above, not something the code grades.
+- Times aren't comparable. The on-device model took 3.6–4.9 s per question (model time). Claude's times are near 0 because it read the forecast once and then answered all five.
+- The Claude run was the same Claude session that wrote the questions. It never saw the correct answers before submitting, but it knew the thresholds' design.
+- Claude in Chrome blocks tool output that looks like a query string, and the `HH:MM=value` text does. Claude's side swapped `=` for `: ` in what it read back. The data itself was unchanged.
+
 ## MVP (current)
 
 - Fetch is pinned to `models=ukmo_uk_deterministic_2km` explicitly rather than `best_match` — same grid cell, same values for every field that's genuinely UKV (confirmed identical to best_match's), but a field UKV can't produce (like `precipitation_probability`, which needs an ensemble UKV doesn't have) comes back null instead of best_match silently substituting a mismatched ~27km source and us displaying it as if it were local. `precipitation_probability` is deliberately not fetched at all
